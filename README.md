@@ -203,6 +203,8 @@ JavaScript (Code Nodes), SM-2 Spaced-Repetition-Algorithmus.
 - [`screenshots/`](screenshots/): Beispieldarstellung, Quiz und Feedback
 - [`workflows/Learn_Create.json`](workflows/Learn_Create.json): n8n-Workflow, Fragengenerierung und Versand
 - [`workflows/Learn_Answer.json`](workflows/Learn_Answer.json): n8n-Workflow, Auswertung und SM-2-Berechnung
+- [`scripts/check_workflows.py`](scripts/check_workflows.py): prüft JSON, n8n-Struktur und Secrets in den Workflow-Dateien
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): führt die Prüfung bei Push auf main und bei Pull Requests aus
 
 ## Setup
 
