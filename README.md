@@ -8,8 +8,8 @@ GPT-4o-mini. Notion ist die Datenbank. SM-2 plant die Wiederholung pro Thema.
 Ausgelegt für einen Nutzer. Fragen und Feedback gehen an einen Telegram-Chat.
 Die Statistik aktualisiert den ersten Eintrag in User_Stats.
 
-Das Projekt ist mit KI-Unterstützung umgesetzt. Architektur, Review und Betrieb
-liegen bei mir.
+Das ist ein Portfolio-Projekt. Umgesetzt habe ich es mit KI-Unterstützung.
+Architektur und Review liegen bei mir.
 
 ## Motivation
 
