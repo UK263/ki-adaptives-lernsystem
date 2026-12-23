@@ -190,7 +190,36 @@
     },
     {
       "parameters": {
-        "jsCode": "// KERN-NODE: GPT parsen + History finden + SM-2 berechnen\n// Liest von: GPT Bewertung, Match Frage, Get Question History\n\n// 1. GPT Output parsen\nconst gptNode = $('GPT Bewertung').first().json;\nconst gptRaw = gptNode.message?.content || gptNode.text || '';\nconst cleaned = gptRaw.replace(/```json\\s*/gi, '').replace(/```\\s*/g, '').trim();\nlet gpt = {};\ntry { gpt = JSON.parse(cleaned); }\ncatch(e) {\n  // Fallback: versuche Teilstring zu parsen\n  const jsonMatch = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    try { gpt = JSON.parse(jsonMatch[0]); } catch(e2) {}\n  }\n  if (!gpt.is_correct && gpt.is_correct !== false) {\n    throw new Error('GPT Parse Error: ' + e.message + ' | Output: ' + cleaned.substring(0, 200));\n  }\n}\n\n// 2. Match-Daten\nconst match = $('Match Frage').first().json;\nconst isCorrect = gpt.is_correct === true;\nconst quality = parseInt(gpt.quality) || (isCorrect ? 4 : 1);\n\n// 3. History per page_id suchen\nlet historyId = '';\nlet h = null;\ntry {\n  const historyItems = $('Get Question History').all();\n  for (const item of historyItems) {\n    const pid = (item.json.property_page_id || item.json.page_id || '').toString().trim();\n    if (pid && pid === match.page_id) {\n      historyId = item.json.id;\n      h = item.json;\n      break;\n    }\n  }\n} catch(e) {\n  // History nicht geladen? Kein Problem, erstellen wir neu\n}\n\n// Helper\nfunction gp(obj, name) {\n  if (!obj) return null;\n  const v1 = obj['property_' + name];\n  if (v1 != null && v1 !== '') return v1;\n  const v2 = obj[name];\n  if (v2 != null && v2 !== '') return v2;\n  return null;\n}\n\n// 4. SM-2 Berechnung\nlet ef = h ? (parseFloat(gp(h, 'ease_factor')) || 2.5) : 2.5;\nlet interval = h ? (parseInt(gp(h, 'interval')) || 0) : 0;\nlet reps = h ? (parseInt(gp(h, 'repetitions')) || 0) : 0;\nlet tc = h ? (parseInt(gp(h, 'times_correct')) || 0) : 0;\nlet ti = h ? (parseInt(gp(h, 'times_incorrect')) || 0) : 0;\n\nif (isCorrect) {\n  tc++; reps++;\n  if (reps === 1) interval = 1;\n  else if (reps === 2) interval = 6;\n  else interval = Math.round(interval * ef);\n} else {\n  ti++; reps = 0; interval = 0;\n}\n\nef = ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));\nif (ef < 1.3) ef = 1.3;\nef = Math.round(ef * 100) / 100;\n\nconst nextDue = new Date();\nnextDue.setDate(nextDue.getDate() + Math.max(interval, 1));\nconst total = tc + ti;\nconst accuracy = total > 0 ? Math.round((tc / total) * 100) : 0;\n\nconst srMsg = isCorrect\n  ? (interval <= 1 ? '📅 Morgen wieder' : '📅 In ' + interval + ' Tagen wieder')\n  : '🔄 Bald wiederholt';\n\nreturn [{ json: {\n  is_correct: isCorrect,\n  user_answer: gpt.user_answer || match.user_answer,\n  correct_answer: gpt.correct_answer || match.correct_answer,\n  question_text: gpt.question_text || match.question_text,\n  explanation: gpt.explanation || match.explanation || '',\n  example: gpt.example || '',\n  sr_message: srMsg,\n  accuracy_percent: accuracy,\n  times_correct: tc,\n  times_incorrect: ti,\n  ease_factor: ef,\n  interval: interval,\n  repetitions: reps,\n  next_due: nextDue.toISOString(),\n  page_id: match.page_id || '',\n  subject: match.subject || '',\n  question_id: match.question_id || '',\n  answered_at: match.answered_at,\n  chat_id: match.chat_id,\n  history_id: historyId,\n  history_exists: historyId !== ''\n}}];\n"
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "DATABASE_ID_LERNMATERIAL",
+          "mode": "list",
+          "cachedResultName": "Lernmaterial",
+          "cachedResultUrl": "https://www.notion.so/YOUR_DATABASE_URL"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -1168,
+        272
+      ],
+      "id": "19202c5f-2c10-4582-aa3a-7e40c823c045",
+      "name": "Get Lernmaterial",
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_NOTION_CREDENTIAL_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// KERN-NODE: GPT parsen + History finden + SM-2 berechnen\n// Liest von: GPT Bewertung, Match Frage, Get Question History, Get Lernmaterial\n\n// 1. GPT Output parsen\nconst gptNode = $('GPT Bewertung').first().json;\nconst gptRaw = gptNode.message?.content || gptNode.text || '';\nconst cleaned = gptRaw.replace(/```json\\s*/gi, '').replace(/```\\s*/g, '').trim();\nlet gpt = {};\ntry { gpt = JSON.parse(cleaned); }\ncatch(e) {\n  // Fallback: versuche Teilstring zu parsen\n  const jsonMatch = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    try { gpt = JSON.parse(jsonMatch[0]); } catch(e2) {}\n  }\n  if (!gpt.is_correct && gpt.is_correct !== false) {\n    throw new Error('GPT Parse Error: ' + e.message + ' | Output: ' + cleaned.substring(0, 200));\n  }\n}\n\n// 2. Match-Daten\nconst match = $('Match Frage').first().json;\nconst isCorrect = gpt.is_correct === true;\nconst quality = parseInt(gpt.quality) || (isCorrect ? 4 : 1);\n\n// 3. History per page_id suchen\nlet historyId = '';\nlet h = null;\ntry {\n  const historyItems = $('Get Question History').all();\n  for (const item of historyItems) {\n    const pid = (item.json.property_page_id || item.json.page_id || '').toString().trim();\n    if (pid && pid === match.page_id) {\n      historyId = item.json.id;\n      h = item.json;\n      break;\n    }\n  }\n} catch(e) {\n  // History nicht geladen? Kein Problem, erstellen wir neu\n}\n\n// Helper\nfunction gp(obj, name) {\n  if (!obj) return null;\n  const v1 = obj['property_' + name];\n  if (v1 != null && v1 !== '') return v1;\n  const v2 = obj[name];\n  if (v2 != null && v2 !== '') return v2;\n  return null;\n}\n\nfunction gpAny(obj, names) {\n  if (!obj) return null;\n  for (const name of names) {\n    const v = gp(obj, name);\n    if (v != null && v !== '') return v;\n  }\n  const lows = names.map(n => n.toLowerCase());\n  for (const k of Object.keys(obj)) {\n    const kl = k.toLowerCase();\n    const bare = kl.startsWith('property_') ? kl.slice(9) : kl;\n    if (lows.includes(bare) && obj[k] != null && obj[k] !== '') return obj[k];\n  }\n  return null;\n}\n\nfunction asCount(v) {\n  const n = parseInt(v);\n  return Number.isFinite(n) ? n : 0;\n}\n\n// 4. SM-2 Berechnung\nlet ef = h ? (parseFloat(gp(h, 'ease_factor')) || 2.5) : 2.5;\nlet interval = h ? (parseInt(gp(h, 'interval')) || 0) : 0;\nlet reps = h ? (parseInt(gp(h, 'repetitions')) || 0) : 0;\nlet tc = h ? (parseInt(gp(h, 'times_correct')) || 0) : 0;\nlet ti = h ? (parseInt(gp(h, 'times_incorrect')) || 0) : 0;\nlet cc = h ? asCount(gp(h, 'consecutive_correct')) : 0;\nlet ci = h ? asCount(gp(h, 'consecutive_incorrect')) : 0;\n\nif (isCorrect) {\n  tc++; reps++;\n  if (reps === 1) interval = 1;\n  else if (reps === 2) interval = 6;\n  else interval = Math.round(interval * ef);\n  cc++; ci = 0;\n} else {\n  ti++; reps = 0; interval = 0;\n  ci++; cc = 0;\n}\n\nef = ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));\nif (ef < 1.3) ef = 1.3;\nef = Math.round(ef * 100) / 100;\n\nconst nextDue = new Date();\nnextDue.setDate(nextDue.getDate() + Math.max(interval, 1));\nconst total = tc + ti;\nconst accuracy = total > 0 ? Math.round((tc / total) * 100) : 0;\n\nconst srMsg = isCorrect\n  ? (interval <= 1 ? '📅 Morgen wieder' : '📅 In ' + interval + ' Tagen wieder')\n  : '🔄 Bald wiederholt';\n\n// 5. Schwierigkeit aus dem Lernmaterial, nicht von der Frage.\n// Die Frage kann die Lauf-Anpassung aus times_correct/times_incorrect tragen.\nconst DIFFICULTY_LEVELS = ['Leicht', 'Mittel', 'Schwer', 'Experte'];\nlet difficulty = 'Leicht';\nlet lernFound = false;\ntry {\n  const lernItems = $('Get Lernmaterial').all();\n  for (const item of lernItems) {\n    if ((item.json.id || '') === match.page_id) {\n      lernFound = true;\n      let d = gpAny(item.json, ['Schwierigkeitsgrad', 'schwierigkeitsgrad', 'difficulty', 'Difficulty']);\n      if (!d || typeof d === 'number') d = 'Leicht';\n      difficulty = String(d);\n      break;\n    }\n  }\n} catch(e) {}\n\nlet idx = DIFFICULTY_LEVELS.indexOf(difficulty);\nif (idx === -1) idx = 0;\ndifficulty = DIFFICULTY_LEVELS[idx];\nlet difficultyChanged = false;\n\nif (cc >= 3) {\n  if (idx < 3) {\n    idx++;\n    difficultyChanged = true;\n  }\n  cc = 0;\n} else if (ci >= 2) {\n  if (idx > 0) {\n    idx--;\n    difficultyChanged = true;\n  }\n  ci = 0;\n}\ndifficulty = DIFFICULTY_LEVELS[idx];\nif (!lernFound) difficultyChanged = false;\n\nreturn [{ json: {\n  is_correct: isCorrect,\n  user_answer: gpt.user_answer || match.user_answer,\n  correct_answer: gpt.correct_answer || match.correct_answer,\n  question_text: gpt.question_text || match.question_text,\n  explanation: gpt.explanation || match.explanation || '',\n  example: gpt.example || '',\n  sr_message: srMsg,\n  accuracy_percent: accuracy,\n  times_correct: tc,\n  times_incorrect: ti,\n  consecutive_correct: cc,\n  consecutive_incorrect: ci,\n  ease_factor: ef,\n  interval: interval,\n  repetitions: reps,\n  next_due: nextDue.toISOString(),\n  page_id: match.page_id || '',\n  subject: match.subject || '',\n  question_id: match.question_id || '',\n  answered_at: match.answered_at,\n  chat_id: match.chat_id,\n  history_id: historyId,\n  history_exists: historyId !== '',\n  difficulty: difficulty,\n  difficulty_changed: difficultyChanged\n}}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -398,6 +427,14 @@
               "numberValue": "={{ $json.times_incorrect }}"
             },
             {
+              "key": "consecutive_correct|number",
+              "numberValue": "={{ $json.consecutive_correct }}"
+            },
+            {
+              "key": "consecutive_incorrect|number",
+              "numberValue": "={{ $json.consecutive_incorrect }}"
+            },
+            {
               "key": "subject|rich_text",
               "textContent": "={{ $json.subject }}"
             },
@@ -477,6 +514,14 @@
               "numberValue": "={{ $json.times_incorrect }}"
             },
             {
+              "key": "consecutive_correct|number",
+              "numberValue": "={{ $json.consecutive_correct }}"
+            },
+            {
+              "key": "consecutive_incorrect|number",
+              "numberValue": "={{ $json.consecutive_incorrect }}"
+            },
+            {
               "key": "subject|rich_text",
               "textContent": "={{ $json.subject }}"
             },
@@ -504,6 +549,85 @@
       ],
       "id": "032ed750-ad20-44a4-804f-f8e70d2fcc48",
       "name": "Create History",
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_NOTION_CREDENTIAL_ID",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Daten aus SM2 + History holen und als $json weitergeben\nconst d = $('SM2 + History').first().json;\nreturn [{ json: d }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        112
+      ],
+      "id": "ede98835-bb26-4318-b838-5e79502aa808",
+      "name": "Prepare Difficulty Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.difficulty_changed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        112
+      ],
+      "id": "b7f99284-2bb5-469d-978f-6b478716b701",
+      "name": "Schwierigkeit ändern?"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $json.page_id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Schwierigkeitsgrad|rich_text",
+              "textContent": "={{ $json.difficulty }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "d9bb5323-5687-4289-94bc-efad9ec10772",
+      "name": "Update Lernmaterial Schwierigkeit",
       "credentials": {
         "notionApi": {
           "id": "YOUR_NOTION_CREDENTIAL_ID",
@@ -580,7 +704,7 @@
       "main": [
         [
           {
-            "node": "SM2 + History",
+            "node": "Get Lernmaterial",
             "type": "main",
             "index": 0
           }
@@ -642,7 +766,7 @@
       "main": [
         [
           {
-            "node": "Get User Stats",
+            "node": "Prepare Difficulty Data",
             "type": "main",
             "index": 0
           }
@@ -653,7 +777,7 @@
       "main": [
         [
           {
-            "node": "Get User Stats",
+            "node": "Prepare Difficulty Data",
             "type": "main",
             "index": 0
           }
@@ -676,6 +800,57 @@
         [
           {
             "node": "Update Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lernmaterial": {
+      "main": [
+        [
+          {
+            "node": "SM2 + History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Difficulty Data": {
+      "main": [
+        [
+          {
+            "node": "Schwierigkeit ändern?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schwierigkeit ändern?": {
+      "main": [
+        [
+          {
+            "node": "Update Lernmaterial Schwierigkeit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get User Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Lernmaterial Schwierigkeit": {
+      "main": [
+        [
+          {
+            "node": "Get User Stats",
             "type": "main",
             "index": 0
           }

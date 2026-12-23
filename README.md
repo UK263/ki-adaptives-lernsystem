@@ -41,7 +41,7 @@ Pfeile:
 
 Bei Question_History steht im Bild „SM-2-Werte je Frage“. `SM2 + History`
 schreibt Ease-Factor, Intervall und die Zähler an die erste Zeile mit der
-page_id des Themas.
+page_id des Themas. Dazu gehören jetzt auch die Serien.
 
 Zwei n8n-Workflows. Beide nutzen dieselbe Notion-Datenbankstruktur.
 
@@ -72,9 +72,10 @@ und getrimmt). Dasselbe gilt, wenn die ersten 50 Zeichen mit so einem Text
 ```
 Telegram Reply → Zuordnung zur offenen Frage
 → GPT-4o-mini bewertet die Antwort inhaltlich
-→ SM-2 für das Thema (Ease-Factor, Intervall, nächstes Fälligkeitsdatum an der page_id)
-→ Statistik-Update (Trefferquote, Streak)
+→ SM-2 und Serie für das Thema (Ease-Factor, Intervall, nächstes Fälligkeitsdatum an der page_id)
 → Feedback mit Erklärung per Telegram
+→ History schreiben, bei voller Serie den Schwierigkeitsgrad im Lernmaterial setzen
+→ Statistik-Update (Trefferquote, Streak)
 ```
 
 Notion-Datenbanken: `Lernmaterial`, `Active_Questions`, `Question_History`, `User_Stats`.
@@ -83,7 +84,8 @@ Notion-Datenbanken: `Lernmaterial`, `Active_Questions`, `Question_History`, `Use
 
 Die SM-2-Werte stehen pro Thema in Question_History, nicht pro Frage. Learn Answer
 nimmt die erste Zeile mit der page_id des Lernmaterials und schreibt dort
-Ease-Factor, Intervall, Wiederholungen, times_correct und times_incorrect.
+Ease-Factor, Intervall, Wiederholungen, times_correct, times_incorrect,
+consecutive_correct und consecutive_incorrect.
 
 - Richtig: Intervall wird 1, bei der zweiten richtigen Antwort 6, danach auf ganze Tage gerundet mal Ease-Factor
 - Falsch: Wiederholungen und Intervall werden 0. next_due liegt trotzdem mindestens einen Tag später. Der Selector behandelt Intervall 0 wie ein neues Thema, nicht als fällige Wiederholung
@@ -146,19 +148,35 @@ Die "SR Selector + Adaptive"-Logik in **Learn Create** entscheidet bei jedem Lau
 - Ob bis 10 Themen aufgefüllt wird, auch mit noch nicht fälligen. Pro Thema 3 Fragen
 
 Die Schwierigkeitsstufe für die Generierung kommt aus dem Lernmaterial, sonst "Leicht".
+Stufen sind Leicht, Mittel, Schwer und Experte.
 
-## Noch offen
+Learn Answer zählt die Serie in Question_History. Richtig: consecutive_correct
+plus 1, consecutive_incorrect auf 0. Falsch: umgekehrt. Fehlt ein Wert oder ist
+er leer, zählt er als 0.
 
-Die Stufe nach 3 richtigen Antworten in Folge hoch und nach 2 falschen runter
-zu setzen, ist noch nicht umgesetzt. Der Selector prüft `consecutive_correct`
-ab 3 und `consecutive_incorrect` ab 2, schreibt beide Felder aber nie in die
-Question_History. Der neue Schwierigkeitsgrad wird auch nicht ins Lernmaterial
-zurückgeschrieben.
+Nach 3 richtigen Antworten in Folge steigt die Stufe um eins. Nach 2 falschen
+sinkt sie um eins. Oben und unten bleibt sie stehen. Die Serie geht danach
+wieder auf 0. So wechselt die Stufe einmal pro Serie, nicht bei jeder weiteren
+Antwort. Learn Answer schreibt die neue Stufe an Schwierigkeitsgrad der
+Lernmaterial-Seite. Der Selector liest diesen Wert. Er hebt oder senkt die
+Stufe nicht noch einmal wegen der Serie.
 
 Für den aktuellen Lauf kann die Stufe des Themas aus times_correct und
 times_incorrect abweichen: ab 5 Antworten eine Stufe hoch bei mehr als 80 %,
 eine Stufe runter bei weniger als 40 %. Dieser Wert steht dann auf der Frage.
-Der nächste Lauf liest die Stufe wieder aus dem Lernmaterial.
+Learn Answer schreibt ihn nicht zurück. Der nächste Lauf liest die Stufe
+wieder aus dem Lernmaterial.
+
+## Noch offen
+
+Die Serienlogik habe ich mit Node-Tests gegen den Code in den Workflow-Dateien
+geprüft. In einer laufenden n8n-Instanz mit echtem Notion habe ich sie nicht
+ausgeführt.
+
+In einer bestehenden Question_History-Datenbank müssen consecutive_correct und
+consecutive_incorrect als Zahl angelegt sein. Learn Answer schreibt
+Schwierigkeitsgrad als Text. Steht die Stufe in der Datenbank unter difficulty
+oder als anderer Typ, muss der Notion-Node angepasst werden.
 
 ## Antwortbewertung per KI
 
@@ -204,7 +222,8 @@ JavaScript (Code Nodes), SM-2 Spaced-Repetition-Algorithmus.
 - [`workflows/Learn_Create.json`](workflows/Learn_Create.json): n8n-Workflow, Fragengenerierung und Versand
 - [`workflows/Learn_Answer.json`](workflows/Learn_Answer.json): n8n-Workflow, Auswertung und SM-2-Berechnung
 - [`scripts/check_workflows.py`](scripts/check_workflows.py): prüft JSON, n8n-Struktur und Secrets in den Workflow-Dateien
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): führt die Prüfung bei Push auf main und bei Pull Requests aus
+- [`tests/workflow-logic.test.js`](tests/workflow-logic.test.js): führt den Code aus den Workflow-Dateien mit nachgebauten n8n-Eingaben aus
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): führt die Prüfung und die Node-Tests bei Push auf main und bei Pull Requests aus
 
 ## Setup
 
@@ -246,12 +265,12 @@ Die Datenbank-IDs sind Platzhalter. Ich wähle in diesen Nodes meine Datenbank:
 
 | Platzhalter | Datenbank | Nodes |
 |---|---|---|
-| `DATABASE_ID_LERNMATERIAL` | Lernmaterial | Get Lernmaterial2 |
+| `DATABASE_ID_LERNMATERIAL` | Lernmaterial | Get Lernmaterial2, Get Lernmaterial |
 | `DATABASE_ID_ACTIVE_QUESTIONS` | Active_Questions | Get Active Questions (Existing), Create Active_Question in Notion, Get Active_Questions |
 | `DATABASE_ID_QUESTION_HISTORY` | Question_History | Get Question History2, Get Question History, Create History |
 | `DATABASE_ID_USER_STATS` | User_Stats | Get User Stats |
 
-Update History und Update Stats laufen über eine Seiten-ID.
+Update History, Update Stats und Update Lernmaterial Schwierigkeit laufen über eine Seiten-ID.
 
 Weitere Platzhalter in den Dateien: `YOUR_WEBHOOK_ID`, `YOUR_WORKFLOW_ID`,
 `YOUR_VERSION_ID`, `YOUR_N8N_INSTANCE_ID`.
@@ -272,6 +291,10 @@ Active_Questions und Question_History starte ich leer. In Lernmaterial
 brauche ich mindestens eine Seite mit Aktiv. In User_Stats lege ich vorher
 eine Seite an, Update Stats schreibt in die erste geladene Seite.
 
+In einer bestehenden Question_History-Datenbank lege ich consecutive_correct
+und consecutive_incorrect als number an. Ohne diese Felder kann Learn Answer
+die Serie nicht speichern.
+
 #### Lernmaterial
 
 Get Lernmaterial2 filtert mit `Aktiv|checkbox` gleich true.
@@ -287,10 +310,13 @@ anderen Datenbanken als `page_id`.
 | Aktiv | checkbox | Filter, nur angehakte Seiten |
 | Name | nicht angegeben | Lerntext über `name` oder die Property `Name` |
 | Subject, Thema oder Fach | nicht angegeben | Thema. Erster Treffer, sonst der Text Allgemein. Die Suche ist case-insensitive |
-| Schwierigkeitsgrad oder difficulty | nicht angegeben | Stufe. Erster Treffer. Leer oder eine Zahl, dann der Text Leicht. Die Suche ist case-insensitive |
+| Schwierigkeitsgrad | rich_text | Stufe. Learn Answer schreibt sie nach einer vollen Serie. Der Selector liest Schwierigkeitsgrad oder difficulty. Erster Treffer. Leer oder eine Zahl, dann der Text Leicht. Die Suche ist case-insensitive |
 
 Subject, Thema und Fach sind alternative Namen für dieselbe Suche.
-Schwierigkeitsgrad und difficulty auch.
+Beim Lesen gelten Schwierigkeitsgrad und difficulty auch als derselbe Wert.
+Geschrieben wird Schwierigkeitsgrad als rich_text. Das ist die Annahme, weil
+im Repo vorher kein Schreib-Key für dieses Feld stand. Active_Questions
+speichert difficulty schon als rich_text.
 
 #### Active_Questions
 
@@ -336,12 +362,12 @@ dieser beiden Nodes. `page_id` und `question_id` setzt nur Create History.
 | repetitions | number | Selector und SM2 lesen sie. Create und Update schreiben sie |
 | times_correct | number | Selector und SM2 lesen sie. Create und Update schreiben sie |
 | times_incorrect | number | Selector und SM2 lesen sie. Create und Update schreiben sie |
+| consecutive_correct | number | Serie richtiger Antworten. SM2 liest und schreibt sie. Fehlt der Wert, zählt er als 0 |
+| consecutive_incorrect | number | Serie falscher Antworten. SM2 liest und schreibt sie. Fehlt der Wert, zählt er als 0 |
 | subject | rich_text | Thema. Create und Update schreiben es |
 | is_correct | checkbox | Letztes Ergebnis. Create und Update schreiben es |
 | next_due | date | Nächstes Datum. Create und Update schreiben es. Der Selector liest es als Notion-Datum |
 | last_answered | date | Zeitpunkt der Antwort (`answered_at`). Create und Update schreiben ihn |
-| consecutive_correct | nicht angegeben | Selector sucht den Namen und nimmt parseInt. Kein Schreib-Key in Create oder Update |
-| consecutive_incorrect | nicht angegeben | Selector sucht den Namen und nimmt parseInt. Kein Schreib-Key in Create oder Update |
 
 #### User_Stats
 
