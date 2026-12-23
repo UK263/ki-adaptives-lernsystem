@@ -76,6 +76,11 @@ Telegram Reply → Zuordnung zur offenen Frage
 → Feedback mit Erklärung per Telegram
 → History schreiben, bei voller Serie den Schwierigkeitsgrad im Lernmaterial setzen
 → Statistik-Update (Trefferquote, Streak)
+
+Get Question History und Get Lernmaterial geben auch dann ein leeres Item
+weiter, wenn keine Zeile kommt. Get Lernmaterial läuft einmal, nicht einmal
+pro History-Zeile. Schlägt das Schreiben der Stufe fehl, laufen die
+Statistiken trotzdem.
 ```
 
 Notion-Datenbanken: `Lernmaterial`, `Active_Questions`, `Question_History`, `User_Stats`.
@@ -176,7 +181,8 @@ ausgeführt.
 In einer bestehenden Question_History-Datenbank müssen consecutive_correct und
 consecutive_incorrect als Zahl angelegt sein. Learn Answer schreibt
 Schwierigkeitsgrad als Text. Steht die Stufe in der Datenbank unter difficulty
-oder als anderer Typ, muss der Notion-Node angepasst werden.
+oder als anderer Typ, muss der Notion-Node angepasst werden. Schlägt dieses
+Schreiben fehl, geht der Lauf trotzdem zu den Statistiken weiter.
 
 ## Antwortbewertung per KI
 

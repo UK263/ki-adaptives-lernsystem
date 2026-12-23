@@ -272,6 +272,25 @@ describe('Learn Answer SM2 + History', () => {
     assert.equal(wrong.consecutive_incorrect, 1);
   });
 
+  test('SM2 kommt mit leerem History-Item und leerem Lernmaterial-Item klar', () => {
+    const workflow = loadWorkflow('Learn_Answer.json');
+    const code = nodeByName(workflow, 'SM2 + History').parameters.jsCode;
+    const result = runCode(code, {
+      'GPT Bewertung': [item(gptJson(true, 4))],
+      'Match Frage': [item(matchJson())],
+      'Get Question History': [item({})],
+      'Get Lernmaterial': [item({})]
+    });
+    const json = result[0].json;
+    assert.equal(json.history_exists, false);
+    assert.equal(json.consecutive_correct, 1);
+    assert.equal(json.consecutive_incorrect, 0);
+    assert.equal(json.interval, 1);
+    assert.equal(json.repetitions, 1);
+    assert.equal(json.difficulty, 'Leicht');
+    assert.equal(json.difficulty_changed, false);
+  });
+
   test('schreibt die Stufe aus dem Lernmaterial, nicht von der Frage', () => {
     const result = runSm2({
       isCorrect: true,
@@ -359,6 +378,18 @@ describe('Learn Answer History-Nodes und Ablauf', () => {
     assert.equal(conn['Schwierigkeit ändern?'].main[0][0].node, 'Update Lernmaterial Schwierigkeit');
     assert.equal(conn['Schwierigkeit ändern?'].main[1][0].node, 'Get User Stats');
     assert.equal(conn['Update Lernmaterial Schwierigkeit'].main[0][0].node, 'Get User Stats');
+  });
+
+  test('leere History und Lernmaterial stoppen den Ablauf nicht', () => {
+    const workflow = loadWorkflow('Learn_Answer.json');
+    const history = nodeByName(workflow, 'Get Question History');
+    const lern = nodeByName(workflow, 'Get Lernmaterial');
+    const update = nodeByName(workflow, 'Update Lernmaterial Schwierigkeit');
+    assert.equal(history.alwaysOutputData, true);
+    assert.equal(lern.alwaysOutputData, true);
+    assert.equal(lern.executeOnce, true);
+    assert.equal(update.onError, 'continueRegularOutput');
+    assert.equal(update.typeVersion, 2.2);
   });
 
   test('Prepare Difficulty Data gibt die SM2-Daten weiter', () => {
