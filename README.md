@@ -76,12 +76,12 @@ Telegram Reply → Zuordnung zur offenen Frage
 → Feedback mit Erklärung per Telegram
 → History schreiben, bei voller Serie den Schwierigkeitsgrad im Lernmaterial setzen
 → Statistik-Update (Trefferquote, Streak)
+```
 
 Get Question History und Get Lernmaterial geben auch dann ein leeres Item
 weiter, wenn keine Zeile kommt. Get Lernmaterial läuft einmal, nicht einmal
 pro History-Zeile. Schlägt das Schreiben der Stufe fehl, laufen die
 Statistiken trotzdem.
-```
 
 Notion-Datenbanken: `Lernmaterial`, `Active_Questions`, `Question_History`, `User_Stats`.
 
