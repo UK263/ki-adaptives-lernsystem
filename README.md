@@ -230,6 +230,9 @@ JavaScript (Code Nodes), SM-2 Spaced-Repetition-Algorithmus.
 - [`scripts/check_workflows.py`](scripts/check_workflows.py): prüft JSON, n8n-Struktur und Secrets in den Workflow-Dateien
 - [`tests/workflow-logic.test.js`](tests/workflow-logic.test.js): führt den Code aus den Workflow-Dateien mit nachgebauten n8n-Eingaben aus
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml): führt die Prüfung und die Node-Tests bei Push auf main und bei Pull Requests aus
+- [`.gitleaks.toml`](.gitleaks.toml): Standardregeln für den Secret-Scan
+
+Die CI scannt den aktuellen Stand mit gitleaks. Bei Pull Requests prüft sie zusätzlich die neuen Commits.
 
 ## Setup
 
