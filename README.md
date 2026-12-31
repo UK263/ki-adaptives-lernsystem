@@ -232,7 +232,7 @@ JavaScript (Code Nodes), SM-2 Spaced-Repetition-Algorithmus.
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml): führt die Prüfung und die Node-Tests bei Push auf main und bei Pull Requests aus
 - [`.gitleaks.toml`](.gitleaks.toml): Standardregeln für den Secret-Scan
 
-Die CI scannt den aktuellen Stand mit gitleaks. Bei Pull Requests prüft sie zusätzlich die neuen Commits.
+Die CI scannt den aktuellen Stand mit gitleaks. Bei Pull Requests prüft sie zusätzlich die neuen Commits. Die Actions sind auf den Commit-SHA der jeweiligen Release-Version gepinnt. Dependabot prüft das Ökosystem `github-actions` einmal im Monat und fasst Updates in einem Pull Request zusammen.
 
 ## Setup
 
